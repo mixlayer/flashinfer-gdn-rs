@@ -206,23 +206,14 @@ impl InplaceOp1 for CheckpointLaunch<'_, '_, '_> {
         let dtype = storage_dtype(storage)?;
         let stream = plan.device.cuda_stream();
         let (address, _guard) = mutable_address(storage, &stream)?;
-        // The CuTeDSL entrypoint takes a pointer to the layer's first checkpoint.
-        // Keep the storage guard alive while passing the address of this view.
-        let view_address = layout
-            .start_offset()
-            .checked_mul(dtype.size_in_bytes())
-            .and_then(|offset| address.checked_add(offset))
-            .ok_or_else(|| message("SM100 GDN checkpoint address overflows usize"))?;
-        let view_layout = Layout::new(layout.shape().clone(), layout.stride().to_vec(), 0);
         plan.tensormaps.inplace_op1(&WorkspaceLaunch {
             parent: self.parent,
             output: self.output.clone(),
-            checkpoints: Some(RawTensor::new(
-                view_address,
+            checkpoints: Some(RawTensor::checkpoint_view(
+                address,
                 dtype,
-                &view_layout,
+                layout,
                 plan.core.device_id(),
-                "state_checkpoints",
             )?),
         })
     }

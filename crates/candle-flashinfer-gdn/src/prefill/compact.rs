@@ -377,12 +377,11 @@ impl InplaceOp1 for CheckpointLaunch<'_, '_, '_, '_, '_, '_> {
             .ok_or_else(|| message("checkpoint-enabled plan is missing float32 scratch"))?;
         checkpoint_compact.inplace_op1(&KernelCheckpointLaunch {
             parent: self,
-            output_checkpoints: RawTensor::new(
+            output_checkpoints: RawTensor::checkpoint_view(
                 address,
                 dtype,
                 layout,
                 plan.core.device_id(),
-                "state_checkpoints",
             )?,
         })
     }
