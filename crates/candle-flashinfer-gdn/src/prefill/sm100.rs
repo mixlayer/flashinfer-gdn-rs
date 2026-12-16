@@ -209,12 +209,11 @@ impl InplaceOp1 for CheckpointLaunch<'_, '_, '_> {
         plan.tensormaps.inplace_op1(&WorkspaceLaunch {
             parent: self.parent,
             output: self.output.clone(),
-            checkpoints: Some(RawTensor::new(
+            checkpoints: Some(RawTensor::checkpoint_view(
                 address,
                 dtype,
                 layout,
                 plan.core.device_id(),
-                "state_checkpoints",
             )?),
         })
     }

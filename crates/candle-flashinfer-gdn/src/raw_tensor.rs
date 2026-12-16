@@ -37,6 +37,24 @@ impl RawTensor {
         })
     }
 
+    /// Describes the caller's contiguous BF16 checkpoint view `[C, HV, V, K]`.
+    /// Both the compact cast kernel and CuTeDSL take a pointer to its first element.
+    pub(super) fn checkpoint_view(
+        address: usize,
+        dtype: CandleDType,
+        layout: &Layout,
+        device_id: i32,
+    ) -> Result<Self> {
+        let mut view = Self::new(address, dtype, layout, device_id, "state_checkpoints")?;
+        let offset = usize::try_from(view.byte_offset)
+            .map_err(|_| message("GDN checkpoint byte offset does not fit usize"))?;
+        view.address = address
+            .checked_add(offset)
+            .ok_or_else(|| message("GDN checkpoint address overflows usize"))?;
+        view.byte_offset = 0;
+        Ok(view)
+    }
+
     pub(crate) fn descriptor(&self) -> Result<CudaTensor> {
         // SAFETY: the caller holds Candle's mutable storage guard and cudarc use
         // guard for the complete nested launch.
